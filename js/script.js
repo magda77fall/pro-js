@@ -29,6 +29,7 @@ const appData = {
   ServicePricesNumber: 0,
   fullPrice: 0,
   servicePercentPrice: 0,
+  calculated: false,
   servicesPercent: {},
   servicesNumber: {},
   init: function () {
@@ -58,6 +59,7 @@ const appData = {
 
     // appData.logger();
     appData.showResult();
+    appData.calculated = true;
   },
 
   showResult: function () {
@@ -160,6 +162,10 @@ const appData = {
       +appData.screenPrice +
       appData.ServicePricesPercent +
       appData.ServicePricesNumber;
+    appData.calculateRollbackPrice();
+  },
+
+  calculateRollbackPrice: function () {
     appData.servicePercentPrice =
       appData.fullPrice -
       Math.ceil(appData.fullPrice * (appData.rollback / 100));
@@ -168,6 +174,10 @@ const appData = {
   updateRollback: function () {
     appData.rollback = +range.value;
     rangeValue.textContent = appData.rollback + "%";
+    if (appData.calculated) {
+      appData.calculateRollbackPrice();
+      totalRollback.value = appData.servicePercentPrice;
+    }
   },
 
   logger: function () {
