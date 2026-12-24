@@ -13,7 +13,7 @@ const cmsOpen = document.getElementById("cms-open");
 const cmsVariants = document.querySelector(".hidden-cms-variants");
 const cmsSelect = document.getElementById("cms-select");
 const cmsOtherInput = document.getElementById("cms-other-input");
-const cmsOtherWrapper = cmsOtherInput.parentElement;
+const cmsOtherWrapper = cmsVariants.querySelector(".main-controls__input");
 
 const totalPrice = document.getElementsByClassName("total-input")[0];
 const totalScreens = document.getElementsByClassName("total-input")[1];
@@ -35,6 +35,7 @@ const appData = {
   servicePercentPrice: 0,
   servicesPercent: {},
   servicesNumber: {},
+  calculated: false,
   initialControls: [],
   init() {
     this.initialControls = Array.from(
@@ -52,6 +53,7 @@ const appData = {
     range.addEventListener("input", () => this.updateRollback());
     cmsOpen.addEventListener("change", () => this.toggleCms());
     cmsSelect.addEventListener("change", () => this.toggleCmsOther());
+    cmsOtherInput.addEventListener("input", () => this.updatePrices());
     this.updateRollback();
     this.toggleCms();
     this.toggleCmsOther();
@@ -72,6 +74,7 @@ const appData = {
     this.addPrices();
 
     this.showResult();
+    this.calculated = true;
     document
       .querySelectorAll(
         ".main-controls input[type='text'], .main-controls select",
@@ -79,6 +82,7 @@ const appData = {
       .forEach((input) => {
         input.disabled = true;
       });
+    cmsOtherInput.disabled = false;
     plusBts.disabled = true;
     startBts.style.display = "none";
     resetButton.style.display = "block";
@@ -103,7 +107,7 @@ const appData = {
     totalScreens.value = this.screens.reduce((total, screen) => {
       return total + screen.count;
     }, 0);
-    totalServices.value = this.ServicePricesPercent + this.ServicePricesNumber;
+    totalServices.value = this.fullPrice - this.screenPrice;
     totalFullPrice.value = this.fullPrice;
     totalRollback.value = this.servicePercentPrice;
   },
@@ -186,8 +190,15 @@ const appData = {
         this.screenPrice * (this.servicesPercent[key] / 100);
     }
 
-    this.fullPrice =
-      +this.screenPrice + this.ServicePricesPercent + this.ServicePricesNumber;
+    const basePrice =
+      this.screenPrice + this.ServicePricesPercent + this.ServicePricesNumber;
+    const cmsPercent = cmsOpen.checked
+      ? Number(cmsSelect.value === "other" ? cmsOtherInput.value : cmsSelect.value)
+      : 0;
+    const cmsPrice = Number.isFinite(cmsPercent)
+      ? basePrice * (cmsPercent / 100)
+      : 0;
+    this.fullPrice = basePrice + cmsPrice;
     this.servicePercentPrice =
       this.fullPrice - Math.ceil(this.fullPrice * (this.rollback / 100));
   },
@@ -195,6 +206,14 @@ const appData = {
   updateRollback() {
     this.rollback = +range.value;
     rangeValue.textContent = `${this.rollback}%`;
+    this.updatePrices();
+  },
+
+  updatePrices() {
+    if (this.calculated) {
+      this.addPrices();
+      this.showResult();
+    }
   },
 
   reset() {
@@ -211,8 +230,8 @@ const appData = {
       initialControl.element.checked = initialControl.checked;
     });
 
-    cmsVariants.style.display = "none";
-    cmsOtherWrapper.style.display = "none";
+    this.toggleCms();
+    this.toggleCmsOther();
     plusBts.disabled = false;
     this.screens = [];
     this.screenPrice = 0;
@@ -220,6 +239,7 @@ const appData = {
     this.ServicePricesNumber = 0;
     this.fullPrice = 0;
     this.servicePercentPrice = 0;
+    this.calculated = false;
     this.rollback = 0;
     this.servicesPercent = {};
     this.servicesNumber = {};
